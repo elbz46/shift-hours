@@ -70,6 +70,8 @@ body {
   margin: 0 auto;
   padding: 28px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left));
 }
+header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+header.top .btn { flex: none; margin-top: -4px; }
 header h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -.01em; margin: 0 0 2px; }
 header p { margin: 0; color: var(--muted); font-size: .95rem; }
 
@@ -88,8 +90,6 @@ header p { margin: 0; color: var(--muted); font-size: .95rem; }
 .grand { font-size: 3.25rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--accent); }
 .count { color: var(--muted); font-size: .95rem; padding-bottom: 6px; text-align: right; }
 
-/* Toolbar */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .btn {
   appearance: none; font: inherit; font-size: .95rem; font-weight: 560;
   height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
@@ -99,9 +99,7 @@ header p { margin: 0; color: var(--muted); font-size: .95rem; }
 }
 .btn:hover { border-color: var(--border-strong); }
 .btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { filter: brightness(1.06); }
-.btn.quiet-danger { margin-left: auto; background: transparent; border-color: transparent; color: var(--danger); }
+.btn.quiet-danger { background: transparent; border-color: transparent; color: var(--danger); }
 .btn.quiet-danger:hover { background: var(--danger-soft); }
 .help { margin: 0 0 14px; font-size: .82rem; color: var(--muted); }
 kbd {
@@ -112,7 +110,7 @@ kbd {
 /* Rows */
 .thead, .row {
   display: grid;
-  grid-template-columns: 2.25rem repeat(3, minmax(0, 1fr)) 8.5rem 2.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 8.5rem 2.75rem;
   column-gap: 10px;
   align-items: start;
 }
@@ -130,8 +128,6 @@ kbd {
 .row.has-error { border-color: var(--danger-border); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 
-.num { height: 44px; display: flex; align-items: center; color: var(--muted); font-size: .9rem; }
-.ml { display: none; }
 input.in {
   display: block; width: 100%; height: 44px; margin: 0;
   font: inherit; font-size: 17px; color: var(--text);
@@ -162,15 +158,9 @@ input.in.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft), 0 0 0 1px var
   touch-action: manipulation;
 }
 .rm:hover { background: var(--danger-soft); color: var(--danger); }
-.row-msg { grid-column: 2 / -1; margin-top: 4px; font-size: .8rem; color: var(--danger); }
-
-.add-more {
-  display: block; width: 100%; margin-top: 8px; height: 48px;
-  border: 1px dashed var(--border-strong); background: transparent; color: var(--muted);
-  border-radius: var(--radius); font: inherit; font-weight: 560; cursor: pointer;
-  transition: color .12s, border-color .12s, background-color .12s;
-}
-.add-more:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.row.trailing .rm { visibility: hidden; }
+.row.trailing { border-style: dashed; }
+.row-msg { grid-column: 1 / -1; margin-top: 4px; font-size: .8rem; color: var(--danger); }
 
 /* Confirm dialog */
 dialog {
@@ -221,33 +211,24 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   .total-card { border: 0; padding: 0; background: none; box-shadow: none; align-items: center; }
   .grand { font-size: 2.2rem; }
   .count { padding-bottom: 0; font-size: .88rem; }
-  .toolbar { margin-top: 14px; }
-  .toolbar .btn { padding: 0 14px; }
-  .toolbar .btn.primary { flex: 1 1 auto; }
+  header.top { margin-bottom: 14px; }
 
-  .thead { display: none; }
+  .thead { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; padding: 0 11px 4px; }
+  .thead > div:nth-child(n+4) { display: none; }
   .row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-areas: "num tot tot" "s e b" "m m m";
+    grid-template-areas: "s e b" "m m m" "tot tot tot";
     column-gap: 8px;
-    padding: 6px 10px 10px;
+    padding: 8px 10px;
   }
-  .num { grid-area: num; height: 36px; color: var(--text); font-weight: 600; font-size: .92rem; }
-  .num::before { content: "Shift "; color: var(--muted); font-weight: 500; }
   .c-start { grid-area: s; }
   .c-end { grid-area: e; }
   .c-brk { grid-area: b; }
-  .tot { grid-area: tot; height: 36px; padding-right: 40px; }
-  .rm { position: absolute; top: 0; right: 0; }
+  .tot { grid-area: tot; height: 36px; margin-top: 2px; padding-right: 42px; font-size: 1.05rem; }
+  .rm { position: absolute; right: 2px; bottom: 2px; width: 40px; height: 40px; }
+  .row.trailing .tot { display: none; }
   .row-msg { grid-area: m; margin-top: 6px; }
-  .ml {
-    display: block; margin: 0 0 3px 2px;
-    font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
-  }
   input.in { padding: 0 10px; }
-}
-@media (max-width: 359px) {
-  .toolbar .btn { padding: 0 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -256,9 +237,12 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Shift Hours Calculator</h1>
-    <p>24-hour times. Breaks in minutes. Nothing is saved.</p>
+  <header class="top">
+    <div>
+      <h1>Shift Hours Calculator</h1>
+      <p>24-hour times. Breaks in minutes. Nothing is saved.</p>
+    </div>
+    <button type="button" class="btn quiet-danger" id="clear-all" tabindex="-1">Clear all</button>
   </header>
 
   <section class="total" aria-label="Grand total">
@@ -271,24 +255,17 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
     </div>
   </section>
 
-  <div class="toolbar">
-    <button type="button" class="btn primary" data-add="1" tabindex="-1">+ Add shift</button>
-    <button type="button" class="btn" data-add="5" tabindex="-1" aria-label="Add 5 shifts">+5</button>
-    <button type="button" class="btn" data-add="10" tabindex="-1" aria-label="Add 10 shifts">+10</button>
-    <button type="button" class="btn quiet-danger" id="clear-all" tabindex="-1">Clear all</button>
-  </div>
   <p class="help">
-    <kbd>Tab</kbd> / <kbd>Enter</kbd> next field (adds a row at the end) ·
+    <kbd>Tab</kbd> / <kbd>Enter</kbd> next field ·
     <kbd>Shift</kbd>+<kbd>Tab</kbd> back ·
-    <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> add row ·
+    <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> jump to new row ·
     <kbd>Ctrl/⌘</kbd>+<kbd>Backspace</kbd> remove row
   </p>
 
   <div class="thead" aria-hidden="true">
-    <div>#</div><div>Start</div><div>End</div><div>Break (min)</div><div class="r">Total</div><div></div>
+    <div>Start</div><div>End</div><div>Break (min)</div><div class="r">Total</div><div></div>
   </div>
   <div class="rows" id="rows"></div>
-  <button type="button" class="add-more" data-add="1" tabindex="-1">+ Add shift</button>
 
   <div id="test-panel" hidden></div>
 </div>
@@ -304,19 +281,15 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 <template id="row-tpl">
   <div class="row">
-    <div class="num"></div>
     <div class="cell c-start">
-      <span class="ml" aria-hidden="true">Start</span>
       <input class="in f-start" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="e.g. 09:00">
       <div class="msg" aria-live="polite"></div>
     </div>
     <div class="cell c-end">
-      <span class="ml" aria-hidden="true">End</span>
       <input class="in f-end" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="e.g. 17:30">
       <div class="msg" aria-live="polite"></div>
     </div>
     <div class="cell c-brk">
-      <span class="ml" aria-hidden="true">Break min</span>
       <input class="in f-brk" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="e.g. 30">
       <div class="msg" aria-live="polite"></div>
     </div>
@@ -444,7 +417,7 @@ var ShiftCalc = (function () {
 (function () {
   'use strict';
   var C = ShiftCalc;
-  var START_ROWS = 7;
+  var START_ROWS = 1;
   var FIELDS = ['start', 'end', 'brk'];
 
   var rowsEl = document.getElementById('rows');
@@ -462,7 +435,6 @@ var ShiftCalc = (function () {
     var msgs = el.querySelectorAll('.msg');
     var r = {
       el: el,
-      num: el.querySelector('.num'),
       start: el.querySelector('.f-start'),
       end: el.querySelector('.f-end'),
       brk: el.querySelector('.f-brk'),
@@ -480,7 +452,6 @@ var ShiftCalc = (function () {
 
   function label(r, i) {
     var n = i + 1;
-    r.num.textContent = n;
     r.start.setAttribute('aria-label', 'Shift ' + n + ' start time');
     r.end.setAttribute('aria-label', 'Shift ' + n + ' end time');
     r.brk.setAttribute('aria-label', 'Shift ' + n + ' break in minutes');
@@ -498,7 +469,20 @@ var ShiftCalc = (function () {
       if (!first) first = r;
     }
     rowsEl.appendChild(frag);
+    markTrailing();
     return first;
+  }
+
+  function isBlank(r) { return !r.start.value.trim() && !r.end.value.trim() && !r.brk.value.trim(); }
+
+  /* The last row is always a blank one waiting to be filled. */
+  function markTrailing() {
+    var last = rows.length - 1;
+    for (var i = 0; i < rows.length; i++) rows[i].el.classList.toggle('trailing', i === last && isBlank(rows[i]));
+  }
+  function ensureTrailing() {
+    if (!rows.length || !isBlank(rows[rows.length - 1])) addRows(1);
+    else markTrailing();
   }
 
   function removeRow(r, focusField) {
@@ -506,6 +490,7 @@ var ShiftCalc = (function () {
     if (i < 0) return;
     if (rows.length === 1) {
       clearRow(r);
+      ensureTrailing();
       if (focusField) r.start.focus();
       updateTotal();
       return;
@@ -513,6 +498,7 @@ var ShiftCalc = (function () {
     rows.splice(i, 1);
     r.el.remove();
     for (var j = i; j < rows.length; j++) label(rows[j], j);
+    ensureTrailing();
     updateTotal();
     if (focusField) rows[Math.min(i, rows.length - 1)][focusField].focus();
   }
@@ -575,7 +561,11 @@ var ShiftCalc = (function () {
     var idx = FIELDS.indexOf(k);
     if (idx < 2) { r[FIELDS[idx + 1]].focus(); return; }
     var i = rows.indexOf(r);
-    var next = rows[i + 1] || addRows(1);
+    var next = rows[i + 1];
+    if (!next) {
+      if (isBlank(r)) return;  // already on the empty row at the end
+      next = addRows(1);
+    }
     next.start.focus();
   }
   function movePrev(r, k) {
@@ -590,6 +580,7 @@ var ShiftCalc = (function () {
     var r = rowOf(e.target);
     if (!r) return;
     evalRow(r);
+    ensureTrailing();
     updateTotal();
   });
 
@@ -632,9 +623,8 @@ var ShiftCalc = (function () {
 
     if (e.key === 'Enter' && mod) {
       e.preventDefault();
-      var nr = addRows(1);
-      updateTotal();
-      nr.start.focus();
+      ensureTrailing();
+      rows[rows.length - 1].start.focus();
       return;
     }
     if (!isField(t)) return;
@@ -656,18 +646,6 @@ var ShiftCalc = (function () {
       e.preventDefault();
       moveNext(r, k);
     }
-  });
-
-  /* Buttons (kept out of the Tab flow; mousedown doesn't steal focus from the current field) */
-  document.querySelectorAll('[data-add]').forEach(function (btn) {
-    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    btn.addEventListener('click', function () {
-      var n = +btn.getAttribute('data-add');
-      var first = addRows(n);
-      updateTotal();
-      if (n === 1) first.start.focus();
-      else first.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
   });
 
   var lastFocus = null;
@@ -791,7 +769,7 @@ var ShiftCalc = (function () {
     /* UI */
     ui.resetAll();
     var allEmpty = Array.prototype.every.call(document.querySelectorAll('#rows input'), function (x) { return x.value === ''; });
-    check('page starts with 7 rows', ui.rows.length, 7);
+    check('page starts with 1 row', ui.rows.length, 1);
     check('every field starts empty', allEmpty, true);
     check('total starts at 0:00', ui.grandEl.textContent, '0:00');
     var buttonsOut = Array.prototype.every.call(document.querySelectorAll('button:not(dialog button)'), function (b) { return b.tabIndex === -1; });
@@ -804,24 +782,32 @@ var ShiftCalc = (function () {
       input.blur();
     }
     var r0 = ui.rows[0];
-    type(r0.start, '930'); type(r0.end, '1700'); type(r0.brk, '45');
+    type(r0.start, '930');
+    check('typing in row 1 adds row 2', ui.rows.length, 2);
+    type(r0.end, '1700'); type(r0.brk, '45');
+    check('still only one blank row waiting', ui.rows.length, 2);
     check('UI normalises "930" → 09:30', r0.start.value, '09:30');
     check('UI row total 6:45', r0.val.textContent, '6:45');
     check('UI grand total 6:45', ui.grandEl.textContent, '6:45');
 
+    r0.brk.focus();
+    r0.brk.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter from row 1 Break focuses row 2 Start', document.activeElement === ui.rows[1].start, true);
     var last = ui.rows[ui.rows.length - 1];
     last.brk.focus();
     last.brk.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    check('Tab from last Break adds a row', ui.rows.length, 8);
-    check('…and focuses its Start', document.activeElement === ui.rows[7].start, true);
+    check('Tab on the blank last row adds no extra rows', ui.rows.length, 2);
 
     var t0 = performance.now();
     ui.resetAll();
-    ui.addRows(23);
-    ui.rows.forEach(function (r) { type(r.start, '0800'); type(r.end, '1600'); type(r.brk, '30'); });
+    for (var n = 0; n < 30; n++) {
+      var rr = ui.rows[n];
+      type(rr.start, '0800'); type(rr.end, '1600'); type(rr.brk, '30');
+    }
     var ms = Math.round(performance.now() - t0);
     check('UI: 30 shifts → 225:00', ui.grandEl.textContent, '225:00');
     check('UI: "30 shifts counted"', ui.countEl.textContent, '30 shifts counted');
+    check('UI: 30 filled rows + 1 blank', ui.rows.length, 31);
 
     ui.resetAll();
     ui.addRows(250);
@@ -829,7 +815,7 @@ var ShiftCalc = (function () {
     var lastRow = ui.rows[ui.rows.length - 1];
     type(lastRow.start, '9'); type(lastRow.end, '17');
     var ms2 = Math.round(performance.now() - t1);
-    check('257 rows: last row still works (' + ms2 + ' ms)', ui.grandEl.textContent, '8:00');
+    check('250+ rows: last row still works (' + ms2 + ' ms)', ui.grandEl.textContent, '8:00');
 
     ui.resetAll();
     window.scrollTo(0, 0);
