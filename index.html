@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shift Hours Calculator</title>
+<meta name="description" content="Add up worked hours across any number of shifts. Nothing is pre-filled and nothing is saved.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shift Hours">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="Shift Hours">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b7a69'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='5'/%3E%3Cpath d='M32 21v11l8 5' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --field: #f7f8fa;
+  --text: #15181d;
+  --muted: #626b78;
+  --border: #d9dee5;
+  --border-strong: #b6bfca;
+  --accent: #0b7a69;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11, 122, 105, .10);
+  --ring: rgba(11, 122, 105, .30);
+  --danger: #c0362c;
+  --danger-soft: rgba(192, 54, 44, .10);
+  --danger-border: rgba(192, 54, 44, .45);
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1214;
+    --surface: #171b1f;
+    --field: #1d2227;
+    --text: #e7eaee;
+    --muted: #97a1ad;
+    --border: #2b3238;
+    --border-strong: #46505a;
+    --accent: #38c7ae;
+    --accent-ink: #06231e;
+    --accent-soft: rgba(56, 199, 174, .13);
+    --ring: rgba(56, 199, 174, .38);
+    --danger: #ff7a6e;
+    --danger-soft: rgba(255, 122, 110, .12);
+    --danger-border: rgba(255, 122, 110, .5);
+    --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 140px; scroll-padding-bottom: 24px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.num, .tot, .grand, .count, input.in { font-variant-numeric: tabular-nums; }
+
+.wrap {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 28px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left));
+}
+header h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -.01em; margin: 0 0 2px; }
+header p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+/* Grand total */
+.total {
+  position: sticky; top: 0; z-index: 5;
+  margin: 16px -8px 14px; padding: 8px;
+  background: var(--bg);
+}
+.total-card {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px 22px; box-shadow: var(--shadow);
+}
+.total-label { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.grand { font-size: 3.25rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--accent); }
+.count { color: var(--muted); font-size: .95rem; padding-bottom: 6px; text-align: right; }
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.btn {
+  appearance: none; font: inherit; font-size: .95rem; font-weight: 560;
+  height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  transition: background-color .12s, border-color .12s, color .12s;
+  touch-action: manipulation;
+}
+.btn:hover { border-color: var(--border-strong); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.quiet-danger { margin-left: auto; background: transparent; border-color: transparent; color: var(--danger); }
+.btn.quiet-danger:hover { background: var(--danger-soft); }
+.help { margin: 0 0 14px; font-size: .82rem; color: var(--muted); }
+kbd {
+  font: inherit; font-size: .78rem; padding: 1px 6px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--surface); white-space: nowrap;
+}
+
+/* Rows */
+.thead, .row {
+  display: grid;
+  grid-template-columns: 2.25rem repeat(3, minmax(0, 1fr)) 8.5rem 2.75rem;
+  column-gap: 10px;
+  align-items: start;
+}
+.thead { padding: 0 13px 6px; font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.thead .r { text-align: right; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row {
+  position: relative;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 12px;
+  transition: border-color .15s;
+  animation: rowIn .14s ease-out;
+}
+.row:focus-within { border-color: var(--border-strong); }
+.row.has-error { border-color: var(--danger-border); }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+.num { height: 44px; display: flex; align-items: center; color: var(--muted); font-size: .9rem; }
+.ml { display: none; }
+input.in {
+  display: block; width: 100%; height: 44px; margin: 0;
+  font: inherit; font-size: 17px; color: var(--text);
+  padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--field);
+  outline: none;
+  transition: border-color .12s, box-shadow .12s, background-color .12s;
+}
+input.in::placeholder { color: var(--muted); opacity: .5; }
+input.in:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--ring); }
+input.in.invalid { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+input.in.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft), 0 0 0 1px var(--danger); }
+.msg { margin-top: 3px; font-size: .78rem; line-height: 1.25; color: var(--danger); }
+.msg:empty, .row-msg:empty { display: none; }
+.tot { height: 44px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 1.1rem; font-weight: 650; }
+.tot .dash { color: var(--muted); font-weight: 400; }
+.tag {
+  font-size: .68rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-soft);
+  padding: 2px 7px; border-radius: 999px;
+}
+.tag[hidden] { display: none; }
+.rm {
+  width: 44px; height: 44px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted);
+  font-size: 1.4rem; line-height: 1; cursor: pointer;
+  transition: background-color .12s, color .12s;
+  touch-action: manipulation;
+}
+.rm:hover { background: var(--danger-soft); color: var(--danger); }
+.row-msg { grid-column: 2 / -1; margin-top: 4px; font-size: .8rem; color: var(--danger); }
+
+.add-more {
+  display: block; width: 100%; margin-top: 8px; height: 48px;
+  border: 1px dashed var(--border-strong); background: transparent; color: var(--muted);
+  border-radius: var(--radius); font: inherit; font-weight: 560; cursor: pointer;
+  transition: color .12s, border-color .12s, background-color .12s;
+}
+.add-more:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+/* Confirm dialog */
+dialog {
+  border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+  background: var(--surface); color: var(--text);
+  width: min(380px, calc(100vw - 32px));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+}
+dialog::backdrop { background: rgba(10, 14, 18, .45); }
+dialog h2 { margin: 0 0 6px; font-size: 1.15rem; }
+dialog p { margin: 0 0 18px; color: var(--muted); font-size: .95rem; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* Test results panel (only shown with #test) */
+#test-panel {
+  margin-top: 24px; padding: 16px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: .85rem; overflow-wrap: anywhere;
+}
+#test-panel h2 { margin: 0 0 8px; font-size: 1rem; }
+#test-panel ol { margin: 0; padding-left: 1.4rem; }
+#test-panel .pass { color: var(--accent); }
+#test-panel .fail { color: var(--danger); font-weight: 600; }
+
+@media (hover: none) and (pointer: coarse) {
+  .help { display: none; }
+}
+
+/* Phone */
+@media (max-width: 640px) {
+  html { scroll-padding-top: 16px; scroll-padding-bottom: 112px; }
+  .wrap {
+    padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             calc(112px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  header h1 { font-size: 1.3rem; }
+  header p { font-size: .88rem; }
+
+  .total {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0;
+    margin: 0;
+    padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, .06);
+  }
+  .total-card { border: 0; padding: 0; background: none; box-shadow: none; align-items: center; }
+  .grand { font-size: 2.2rem; }
+  .count { padding-bottom: 0; font-size: .88rem; }
+  .toolbar { margin-top: 14px; }
+  .toolbar .btn { padding: 0 14px; }
+  .toolbar .btn.primary { flex: 1 1 auto; }
+
+  .thead { display: none; }
+  .row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "num tot tot" "s e b" "m m m";
+    column-gap: 8px;
+    padding: 6px 10px 10px;
+  }
+  .num { grid-area: num; height: 36px; color: var(--text); font-weight: 600; font-size: .92rem; }
+  .num::before { content: "Shift "; color: var(--muted); font-weight: 500; }
+  .c-start { grid-area: s; }
+  .c-end { grid-area: e; }
+  .c-brk { grid-area: b; }
+  .tot { grid-area: tot; height: 36px; padding-right: 40px; }
+  .rm { position: absolute; top: 0; right: 0; }
+  .row-msg { grid-area: m; margin-top: 6px; }
+  .ml {
+    display: block; margin: 0 0 3px 2px;
+    font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  }
+  input.in { padding: 0 10px; }
+}
+@media (max-width: 359px) {
+  .toolbar .btn { padding: 0 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Shift Hours Calculator</h1>
+    <p>24-hour times. Breaks in minutes. Nothing is saved.</p>
+  </header>
+
+  <section class="total" aria-label="Grand total">
+    <div class="total-card">
+      <div>
+        <div class="total-label">Total hours</div>
+        <div class="grand" id="grand">0:00</div>
+      </div>
+      <div class="count" id="count">0 shifts counted</div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <button type="button" class="btn primary" data-add="1" tabindex="-1">+ Add shift</button>
+    <button type="button" class="btn" data-add="5" tabindex="-1" aria-label="Add 5 shifts">+5</button>
+    <button type="button" class="btn" data-add="10" tabindex="-1" aria-label="Add 10 shifts">+10</button>
+    <button type="button" class="btn quiet-danger" id="clear-all" tabindex="-1">Clear all</button>
+  </div>
+  <p class="help">
+    <kbd>Tab</kbd> / <kbd>Enter</kbd> next field (adds a row at the end) ·
+    <kbd>Shift</kbd>+<kbd>Tab</kbd> back ·
+    <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> add row ·
+    <kbd>Ctrl/⌘</kbd>+<kbd>Backspace</kbd> remove row
+  </p>
+
+  <div class="thead" aria-hidden="true">
+    <div>#</div><div>Start</div><div>End</div><div>Break (min)</div><div class="r">Total</div><div></div>
+  </div>
+  <div class="rows" id="rows"></div>
+  <button type="button" class="add-more" data-add="1" tabindex="-1">+ Add shift</button>
+
+  <div id="test-panel" hidden></div>
+</div>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Clear all shifts?</h2>
+  <p>This empties every field and resets to 7 blank rows.</p>
+  <div class="actions">
+    <button type="button" class="btn" id="confirm-cancel">Cancel</button>
+    <button type="button" class="btn danger" id="confirm-ok">Clear all</button>
+  </div>
+</dialog>
+
+<template id="row-tpl">
+  <div class="row">
+    <div class="num"></div>
+    <div class="cell c-start">
+      <span class="ml" aria-hidden="true">Start</span>
+      <input class="in f-start" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="e.g. 09:00">
+      <div class="msg" aria-live="polite"></div>
+    </div>
+    <div class="cell c-end">
+      <span class="ml" aria-hidden="true">End</span>
+      <input class="in f-end" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="e.g. 17:30">
+      <div class="msg" aria-live="polite"></div>
+    </div>
+    <div class="cell c-brk">
+      <span class="ml" aria-hidden="true">Break min</span>
+      <input class="in f-brk" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="e.g. 30">
+      <div class="msg" aria-live="polite"></div>
+    </div>
+    <div class="tot"><span class="tag" hidden>overnight</span><span class="val dash">—</span></div>
+    <button type="button" class="rm" tabindex="-1">×</button>
+    <div class="row-msg" aria-live="polite"></div>
+  </div>
+</template>
+
+<!-- ===== Calculation logic: plain functions, no DOM. Everything is in whole minutes. ===== -->
+<script id="shift-logic">
+var ShiftCalc = (function () {
+  'use strict';
+  var DAY = 1440;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  /** 540 -> "09:00" (clock display, 1440 -> "24:00") */
+  function formatClock(min) { return pad(Math.floor(min / 60)) + ':' + pad(min % 60); }
+
+  /** 450 -> "7:30", 10125 -> "168:45" (never rolls over into days) */
+  function formatMinutes(min) { return Math.floor(min / 60) + ':' + pad(min % 60); }
+
+  function ok(minutes, text) { return { state: 'ok', minutes: minutes, text: text }; }
+  function err(msg) { return { state: 'error', msg: msg }; }
+
+  /**
+   * Parse a forgiving 24-hour time. Returns {state:'empty'} | {state:'ok', minutes, text} | {state:'error', msg}.
+   * "9" 09:00 · "930" 09:30 · "0930" · "9:30" · "9.30" · "9 30" · "1745" · "24:00" (only when isEnd)
+   */
+  function parseTime(raw, isEnd) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return { state: 'empty' };
+    var h, m, g;
+    if ((g = s.match(/^(\d{1,2})\s*[:.\s]\s*(\d{2})$/))) {
+      h = +g[1]; m = +g[2];
+    } else if (/^\d{1,4}$/.test(s)) {
+      if (s.length <= 2) { h = +s; m = 0; }
+      else if (s.length === 3) { h = +s.slice(0, 1); m = +s.slice(1); }
+      else { h = +s.slice(0, 2); m = +s.slice(2); }
+    } else {
+      return err('Use HH:MM');
+    }
+    if (m > 59) return err('Minutes 00–59');
+    if (h === 24 && m === 0) return isEnd ? ok(DAY, '24:00') : err('24:00 is end only');
+    if (h > 23) return err('Hours 00–23');
+    var min = h * 60 + m;
+    return ok(min, formatClock(min));
+  }
+
+  /**
+   * Parse a break. Empty = 0. "45" -> 45 · "1:00" -> 60 · "1h" -> 60 · "1.5h" -> 90 · "1h30" -> 90 · "45m" -> 45
+   */
+  function parseBreak(raw) {
+    var s = String(raw == null ? '' : raw).trim().toLowerCase();
+    if (!s) return { state: 'empty', minutes: 0 };
+    var g, min;
+    if (/^\d+$/.test(s)) {
+      min = +s;
+    } else if ((g = s.match(/^(\d+):(\d{2})$/))) {
+      if (+g[2] > 59) return err('Minutes 00–59');
+      min = +g[1] * 60 + +g[2];
+    } else if ((g = s.match(/^(\d+(?:[.,]\d+)?)\s*h(?:rs?|ours?)?$/))) {
+      var v = parseFloat(g[1].replace(',', '.')) * 60;
+      min = Math.round(v);
+      if (Math.abs(v - min) > 1e-6) return err('Whole minutes only');
+    } else if ((g = s.match(/^(\d+)\s*h(?:rs?|ours?)?\s*(\d{1,2})\s*m?(?:ins?)?$/))) {
+      if (+g[2] > 59) return err('Minutes 00–59');
+      min = +g[1] * 60 + +g[2];
+    } else if ((g = s.match(/^(\d+)\s*m(?:ins?|inutes?)?$/))) {
+      min = +g[1];
+    } else {
+      return err('Minutes, e.g. 30');
+    }
+    return ok(min, String(min));
+  }
+
+  /**
+   * Calculate one shift from the raw field strings.
+   * status: 'empty' (nothing typed) | 'partial' (a time is missing) | 'error' | 'ok'
+   * rowErrorField: which field a row-level error relates to ('times' | 'break').
+   */
+  function calcShift(startRaw, endRaw, breakRaw) {
+    var start = parseTime(startRaw, false);
+    var end = parseTime(endRaw, true);
+    var brk = parseBreak(breakRaw);
+    var res = { status: 'ok', minutes: null, overnight: false, start: start, end: end, brk: brk, rowError: null, rowErrorField: null };
+
+    if (start.state === 'error' || end.state === 'error' || brk.state === 'error') { res.status = 'error'; return res; }
+    if (start.state === 'empty' || end.state === 'empty') {
+      res.status = (start.state === 'empty' && end.state === 'empty' && brk.state === 'empty') ? 'empty' : 'partial';
+      return res;
+    }
+
+    var span = end.minutes - start.minutes;
+    if (span < 0) { span += DAY; res.overnight = true; }
+    if (span === 0) {
+      res.status = 'error'; res.rowError = 'Start and end are the same (0:00).'; res.rowErrorField = 'times';
+      return res;
+    }
+    if (brk.minutes >= span) {
+      res.status = 'error'; res.rowErrorField = 'break';
+      res.rowError = 'Break (' + formatMinutes(brk.minutes) + ') is ' + (brk.minutes === span ? 'as long as' : 'longer than') + ' the shift (' + formatMinutes(span) + ').';
+      return res;
+    }
+    res.minutes = span - brk.minutes;
+    return res;
+  }
+
+  /** Sum a list of calcShift results. Only 'ok' rows count. */
+  function sumShifts(results) {
+    var minutes = 0, count = 0;
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].status === 'ok') { minutes += results[i].minutes; count++; }
+    }
+    return { minutes: minutes, count: count };
+  }
+
+  return { parseTime: parseTime, parseBreak: parseBreak, calcShift: calcShift, sumShifts: sumShifts, formatMinutes: formatMinutes, formatClock: formatClock };
+})();
+</script>
+
+<!-- ===== User interface ===== -->
+<script>
+(function () {
+  'use strict';
+  var C = ShiftCalc;
+  var START_ROWS = 7;
+  var FIELDS = ['start', 'end', 'brk'];
+
+  var rowsEl = document.getElementById('rows');
+  var tpl = document.getElementById('row-tpl');
+  var grandEl = document.getElementById('grand');
+  var countEl = document.getElementById('count');
+  var dialog = document.getElementById('confirm');
+  var coarse = window.matchMedia('(pointer: coarse)');
+
+  var rows = [];
+  var byEl = new WeakMap();
+
+  function makeRow() {
+    var el = tpl.content.firstElementChild.cloneNode(true);
+    var msgs = el.querySelectorAll('.msg');
+    var r = {
+      el: el,
+      num: el.querySelector('.num'),
+      start: el.querySelector('.f-start'),
+      end: el.querySelector('.f-end'),
+      brk: el.querySelector('.f-brk'),
+      val: el.querySelector('.val'),
+      tag: el.querySelector('.tag'),
+      rm: el.querySelector('.rm'),
+      rowMsg: el.querySelector('.row-msg'),
+      msgs: { start: msgs[0], end: msgs[1], brk: msgs[2] },
+      touched: { start: false, end: false, brk: false },
+      res: C.calcShift('', '', '')
+    };
+    byEl.set(el, r);
+    return r;
+  }
+
+  function label(r, i) {
+    var n = i + 1;
+    r.num.textContent = n;
+    r.start.setAttribute('aria-label', 'Shift ' + n + ' start time');
+    r.end.setAttribute('aria-label', 'Shift ' + n + ' end time');
+    r.brk.setAttribute('aria-label', 'Shift ' + n + ' break in minutes');
+    r.rm.setAttribute('aria-label', 'Remove shift ' + n);
+  }
+
+  function addRows(n) {
+    var frag = document.createDocumentFragment();
+    var first = null;
+    for (var k = 0; k < n; k++) {
+      var r = makeRow();
+      label(r, rows.length);
+      rows.push(r);
+      frag.appendChild(r.el);
+      if (!first) first = r;
+    }
+    rowsEl.appendChild(frag);
+    return first;
+  }
+
+  function removeRow(r, focusField) {
+    var i = rows.indexOf(r);
+    if (i < 0) return;
+    if (rows.length === 1) {
+      clearRow(r);
+      if (focusField) r.start.focus();
+      updateTotal();
+      return;
+    }
+    rows.splice(i, 1);
+    r.el.remove();
+    for (var j = i; j < rows.length; j++) label(rows[j], j);
+    updateTotal();
+    if (focusField) rows[Math.min(i, rows.length - 1)][focusField].focus();
+  }
+
+  function clearRow(r) {
+    r.start.value = r.end.value = r.brk.value = '';
+    r.touched = { start: false, end: false, brk: false };
+    evalRow(r);
+  }
+
+  function resetAll() {
+    rowsEl.textContent = '';
+    rows.length = 0;
+    addRows(START_ROWS);
+    updateTotal();
+  }
+
+  function evalRow(r) {
+    r.res = C.calcShift(r.start.value, r.end.value, r.brk.value);
+    render(r);
+  }
+
+  function render(r) {
+    var res = r.res, t = r.touched, anyErr = false;
+    var showRowErr = !!res.rowError && t.start && t.end;
+    FIELDS.forEach(function (k) {
+      var f = res[k];
+      var fieldErr = t[k] && f.state === 'error';
+      var rowErrHere = showRowErr && ((res.rowErrorField === 'break' && k === 'brk') || (res.rowErrorField === 'times' && k !== 'brk'));
+      var bad = fieldErr || rowErrHere;
+      r[k].classList.toggle('invalid', bad);
+      if (bad) r[k].setAttribute('aria-invalid', 'true'); else r[k].removeAttribute('aria-invalid');
+      r.msgs[k].textContent = fieldErr ? f.msg : '';
+      if (bad) anyErr = true;
+    });
+    r.rowMsg.textContent = showRowErr ? res.rowError : '';
+    r.el.classList.toggle('has-error', anyErr);
+    var okRow = res.status === 'ok';
+    r.val.textContent = okRow ? C.formatMinutes(res.minutes) : '—';
+    r.val.classList.toggle('dash', !okRow);
+    r.tag.hidden = !res.overnight;
+  }
+
+  function updateTotal() {
+    var sum = C.sumShifts(rows.map(function (r) { return r.res; }));
+    grandEl.textContent = C.formatMinutes(sum.minutes);
+    countEl.textContent = sum.count + (sum.count === 1 ? ' shift' : ' shifts') + ' counted';
+  }
+
+  function fieldOf(input) {
+    return input.classList.contains('f-start') ? 'start' : input.classList.contains('f-end') ? 'end' : 'brk';
+  }
+  function rowOf(node) {
+    var el = node && node.closest ? node.closest('.row') : null;
+    return el ? byEl.get(el) : null;
+  }
+  function isField(node) { return node && node.classList && node.classList.contains('in'); }
+
+  function moveNext(r, k) {
+    var idx = FIELDS.indexOf(k);
+    if (idx < 2) { r[FIELDS[idx + 1]].focus(); return; }
+    var i = rows.indexOf(r);
+    var next = rows[i + 1] || addRows(1);
+    next.start.focus();
+  }
+  function movePrev(r, k) {
+    var idx = FIELDS.indexOf(k);
+    if (idx > 0) { r[FIELDS[idx - 1]].focus(); return; }
+    var prev = rows[rows.indexOf(r) - 1];
+    if (prev) prev.brk.focus();
+  }
+
+  /* Live calculation */
+  rowsEl.addEventListener('input', function (e) {
+    var r = rowOf(e.target);
+    if (!r) return;
+    evalRow(r);
+    updateTotal();
+  });
+
+  /* Normalise on leaving a field, and start showing its errors */
+  rowsEl.addEventListener('focusout', function (e) {
+    if (!isField(e.target)) return;
+    var r = rowOf(e.target), k = fieldOf(e.target), input = e.target;
+    if (!r) return;
+    r.touched[k] = true;
+    var parsed = k === 'brk' ? C.parseBreak(input.value) : C.parseTime(input.value, k === 'end');
+    if (parsed.state === 'ok' && input.value !== parsed.text) input.value = parsed.text;
+    evalRow(r);
+    updateTotal();
+  });
+
+  /* Select contents on focus so typing overwrites */
+  var justFocused = null;
+  rowsEl.addEventListener('focusin', function (e) {
+    if (!isField(e.target)) return;
+    var t = e.target;
+    justFocused = t;
+    t.select();
+    requestAnimationFrame(function () { if (document.activeElement === t) t.select(); });
+  });
+  rowsEl.addEventListener('mouseup', function (e) {
+    if (e.target === justFocused) e.preventDefault();
+    justFocused = null;
+  });
+
+  rowsEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.rm');
+    if (btn) removeRow(rowOf(btn), null);
+  });
+
+  /* Keyboard */
+  document.addEventListener('keydown', function (e) {
+    if (dialog.open) return;
+    var t = e.target;
+    var mod = e.ctrlKey || e.metaKey;
+
+    if (e.key === 'Enter' && mod) {
+      e.preventDefault();
+      var nr = addRows(1);
+      updateTotal();
+      nr.start.focus();
+      return;
+    }
+    if (!isField(t)) return;
+    var r = rowOf(t), k = fieldOf(t);
+    if (!r) return;
+
+    if (e.key === 'Backspace' && mod) {
+      e.preventDefault();
+      removeRow(r, k);
+      return;
+    }
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) movePrev(r, k); else moveNext(r, k);
+      return;
+    }
+    if (e.key === 'Tab' && !e.shiftKey && k === 'brk' && r === rows[rows.length - 1]) {
+      e.preventDefault();
+      moveNext(r, k);
+    }
+  });
+
+  /* Buttons (kept out of the Tab flow; mousedown doesn't steal focus from the current field) */
+  document.querySelectorAll('[data-add]').forEach(function (btn) {
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btn.addEventListener('click', function () {
+      var n = +btn.getAttribute('data-add');
+      var first = addRows(n);
+      updateTotal();
+      if (n === 1) first.start.focus();
+      else first.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  });
+
+  var lastFocus = null;
+  document.getElementById('clear-all').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  document.getElementById('clear-all').addEventListener('click', function () {
+    lastFocus = document.activeElement;
+    dialog.showModal();
+    document.getElementById('confirm-cancel').focus();
+  });
+  document.getElementById('confirm-cancel').addEventListener('click', function () { dialog.close(); });
+  document.getElementById('confirm-ok').addEventListener('click', function () {
+    dialog.close();
+    lastFocus = null;
+    resetAll();
+    window.scrollTo({ top: 0 });
+    if (!coarse.matches) rows[0].start.focus();
+  });
+  dialog.addEventListener('close', function () {
+    if (lastFocus && document.contains(lastFocus) && isField(lastFocus)) lastFocus.focus();
+  });
+  dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+
+  resetAll();
+
+  /* Expose a tiny hook for the in-page test block */
+  window.__shiftUI = { rows: rows, addRows: addRows, resetAll: resetAll, updateTotal: updateTotal, grandEl: grandEl, countEl: countEl };
+
+  /* ===== Home-screen app: icon + manifest, generated in-page so this stays one file ===== */
+  try {
+    var drawIcon = function (size) {
+      var c = document.createElement('canvas');
+      c.width = c.height = size;
+      var x = c.getContext('2d');
+      x.scale(size / 64, size / 64);
+      x.fillStyle = '#0b7a69';
+      x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = '#ffffff';
+      x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.arc(32, 32, 18, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.moveTo(32, 21); x.lineTo(32, 32); x.lineTo(40, 37); x.stroke();
+      return c.toDataURL('image/png');
+    };
+    var head = document.head;
+    var apple = document.createElement('link');
+    apple.rel = 'apple-touch-icon';
+    apple.href = drawIcon(180);
+    head.appendChild(apple);
+
+    var here = location.href.split('#')[0].split('?')[0];
+    var scope = here.slice(0, here.lastIndexOf('/') + 1);
+    var manifest = {
+      name: 'Shift Hours Calculator',
+      short_name: 'Shift Hours',
+      start_url: here,
+      scope: scope,
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#f5f6f8',
+      theme_color: '#0b7a69',
+      icons: [
+        { src: drawIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: drawIcon(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+    var link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    head.appendChild(link);
+  } catch (err) { /* icons are a nicety; the calculator works without them */ }
+})();
+</script>
+
+<!-- ===== Test block: open the page with #test on the end of the address (e.g. index.html#test) ===== -->
+<script>
+(function () {
+  'use strict';
+  function run() {
+    var C = ShiftCalc, ui = window.__shiftUI;
+    var results = [];
+    function check(name, actual, expected) {
+      results.push({ name: name, pass: actual === expected, actual: actual, expected: expected });
+    }
+    function total(s, e, b) {
+      var r = C.calcShift(s, e, b);
+      return r.status === 'ok' ? C.formatMinutes(r.minutes) : r.status;
+    }
+
+    /* Logic: the cases from the brief */
+    check('09:00–17:30, break 60 → 7:30', total('09:00', '17:30', '60'), '7:30');
+    check('18:00–02:00, break 30 → 7:30', total('18:00', '02:00', '30'), '7:30');
+    check('18:00–02:00 flagged overnight', C.calcShift('18:00', '02:00', '30').overnight, true);
+    check('22:00–06:00, no break → 8:00', total('22:00', '06:00', ''), '8:00');
+    check('"930" → 09:30', C.parseTime('930').text, '09:30');
+    check('"1700" → 17:00', C.parseTime('1700', true).text, '17:00');
+    check('"45" break → 45 min', C.parseBreak('45').minutes, 45);
+    check('"930" / "1700" / "45" → 6:45', total('930', '1700', '45'), '6:45');
+    var thirty = [];
+    for (var i = 0; i < 30; i++) thirty.push(C.calcShift('08:00', '16:00', '30'));
+    var s30 = C.sumShifts(thirty);
+    check('30 × 08:00–16:00, break 30 → 225:00', C.formatMinutes(s30.minutes), '225:00');
+    check('30 × … → 30 shifts counted', s30.count, 30);
+
+    /* Logic: input forms and edge cases */
+    [['9', '09:00'], ['0930', '09:30'], ['9:30', '09:30'], ['9.30', '09:30'], ['9 30', '09:30'], ['17', '17:00'], ['1745', '17:45'], ['0', '00:00']]
+      .forEach(function (p) { check('"' + p[0] + '" → ' + p[1], C.parseTime(p[0]).text, p[1]); });
+    check('"24:00" valid as end', C.parseTime('24:00', true).text, '24:00');
+    check('"24:00" invalid as start', C.parseTime('24:00', false).state, 'error');
+    check('"25:00" invalid', C.parseTime('25:00', true).state, 'error');
+    check('"9:75" invalid', C.parseTime('9:75').state, 'error');
+    check('"abc" invalid', C.parseTime('abc').state, 'error');
+    check('break "1:00" → 60', C.parseBreak('1:00').minutes, 60);
+    check('break "1h" → 60', C.parseBreak('1h').minutes, 60);
+    check('break "1.5h" → 90', C.parseBreak('1.5h').minutes, 90);
+    check('break empty → 0', C.parseBreak('').minutes, 0);
+    check('break ≥ shift → error', C.calcShift('09:00', '10:00', '60').status, 'error');
+    check('start = end → error', C.calcShift('09:00', '09:00', '').status, 'error');
+    check('only start filled → partial', C.calcShift('09:00', '', '').status, 'partial');
+    check('00:00–24:00 → 24:00', total('00:00', '24:00', ''), '24:00');
+    check('hours never roll into days', C.formatMinutes(168 * 60 + 45), '168:45');
+
+    /* UI */
+    ui.resetAll();
+    var allEmpty = Array.prototype.every.call(document.querySelectorAll('#rows input'), function (x) { return x.value === ''; });
+    check('page starts with 7 rows', ui.rows.length, 7);
+    check('every field starts empty', allEmpty, true);
+    check('total starts at 0:00', ui.grandEl.textContent, '0:00');
+    var buttonsOut = Array.prototype.every.call(document.querySelectorAll('button:not(dialog button)'), function (b) { return b.tabIndex === -1; });
+    check('buttons are out of the Tab flow', buttonsOut, true);
+
+    function type(input, value) {
+      input.focus();
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    }
+    var r0 = ui.rows[0];
+    type(r0.start, '930'); type(r0.end, '1700'); type(r0.brk, '45');
+    check('UI normalises "930" → 09:30', r0.start.value, '09:30');
+    check('UI row total 6:45', r0.val.textContent, '6:45');
+    check('UI grand total 6:45', ui.grandEl.textContent, '6:45');
+
+    var last = ui.rows[ui.rows.length - 1];
+    last.brk.focus();
+    last.brk.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    check('Tab from last Break adds a row', ui.rows.length, 8);
+    check('…and focuses its Start', document.activeElement === ui.rows[7].start, true);
+
+    var t0 = performance.now();
+    ui.resetAll();
+    ui.addRows(23);
+    ui.rows.forEach(function (r) { type(r.start, '0800'); type(r.end, '1600'); type(r.brk, '30'); });
+    var ms = Math.round(performance.now() - t0);
+    check('UI: 30 shifts → 225:00', ui.grandEl.textContent, '225:00');
+    check('UI: "30 shifts counted"', ui.countEl.textContent, '30 shifts counted');
+
+    ui.resetAll();
+    ui.addRows(250);
+    var t1 = performance.now();
+    var lastRow = ui.rows[ui.rows.length - 1];
+    type(lastRow.start, '9'); type(lastRow.end, '17');
+    var ms2 = Math.round(performance.now() - t1);
+    check('257 rows: last row still works (' + ms2 + ' ms)', ui.grandEl.textContent, '8:00');
+
+    ui.resetAll();
+    window.scrollTo(0, 0);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+    var passed = results.filter(function (r) { return r.pass; }).length;
+    var panel = document.getElementById('test-panel');
+    panel.hidden = false;
+    panel.innerHTML = '<h2>Tests: ' + passed + ' / ' + results.length + ' passed</h2><ol>' +
+      results.map(function (r) {
+        return '<li class="' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? '✓ ' : '✗ ') + r.name +
+          (r.pass ? '' : ' (got ' + r.actual + ', expected ' + r.expected + ')') + '</li>';
+      }).join('') + '</ol><p>30-shift fill took ' + ms + ' ms. The page has been reset to blank.</p>';
+    panel.scrollIntoView();
+  }
+  function maybeRun() { if (location.hash === '#test') run(); }
+  window.addEventListener('hashchange', maybeRun);
+  maybeRun();
+})();
+</script>
+</body>
+</html>
