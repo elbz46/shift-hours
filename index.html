@@ -91,7 +91,9 @@ header p { margin: 0; color: var(--muted); font-size: .95rem; }
 .total {
   position: sticky; top: 0; z-index: 5;
   margin: 16px -8px 14px; padding: 8px;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 .total-card {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
@@ -106,11 +108,11 @@ header p { margin: 0; color: var(--muted); font-size: .95rem; }
   appearance: none; font: inherit; font-size: .95rem; font-weight: 560;
   height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  transition: background-color .12s, border-color .12s, color .12s;
+  transition: background-color .12s, border-color .12s, color .12s, transform .2s cubic-bezier(.3, 0, 0, 1);
   touch-action: manipulation;
 }
 .btn:hover { border-color: var(--border-strong); }
-.btn:active { transform: translateY(1px); }
+.btn:active, .tab:active, .rm:active { transform: scale(.96); transition: transform 80ms ease-out; }
 .btn.quiet-danger { background: transparent; border-color: transparent; color: var(--danger); }
 .btn.quiet-danger:hover { background: var(--danger-soft); }
 .help { margin: 0 0 14px; font-size: .82rem; color: var(--muted); }
@@ -176,6 +178,7 @@ input.in.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft), 0 0 0 1px var
 
 /* Tabs */
 .tabs {
+  position: relative;
   display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px;
   background: var(--field); border: 1px solid var(--border); border-radius: 12px;
 }
@@ -186,8 +189,16 @@ input.in.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft), 0 0 0 1px var
   transition: background-color .12s, color .12s;
   touch-action: manipulation;
 }
+.tab { position: relative; z-index: 1; }
 .tab:hover { color: var(--text); }
-.tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tab[aria-selected="true"] { color: var(--text); }
+/* One pill that slides between tabs, so the change reads as movement, not a swap */
+.tab-pill {
+  position: absolute; z-index: 0; top: 4px; left: 0; height: 40px; width: 0;
+  border-radius: 9px; background: var(--surface); box-shadow: var(--shadow);
+  transition: transform .32s cubic-bezier(.3, 0, 0, 1), width .32s cubic-bezier(.3, 0, 0, 1);
+}
+.tab-pill.no-anim { transition: none; }
 .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 [role="tabpanel"][hidden] { display: none; }
 
@@ -202,6 +213,10 @@ dialog {
   box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
 }
 dialog::backdrop { background: rgba(10, 14, 18, .45); }
+dialog[open] { animation: dialogIn .22s cubic-bezier(.3, 0, 0, 1); }
+dialog[open]::backdrop { animation: fadeIn .22s ease-out; }
+@keyframes dialogIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 dialog h2 { margin: 0 0 6px; font-size: 1.15rem; }
 dialog p { margin: 0 0 18px; color: var(--muted); font-size: .95rem; }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -238,9 +253,11 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
     position: fixed; top: auto; left: 0; right: 0; bottom: 0;
     margin: 0;
     padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, .06);
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .08);
   }
   .total-card { border: 0; padding: 0; background: none; box-shadow: none; align-items: center; }
   .grand { font-size: 2.2rem; }
@@ -267,6 +284,24 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   .row.wk { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; padding-right: 52px; }
   .row.wk .rm { top: 10px; bottom: auto; }
 }
+/* Only while the theme button is switching, so typing never animates colours */
+:root.theme-anim, :root.theme-anim * {
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .total { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-transparency: reduce) and (max-width: 640px) {
+  .total { background: var(--surface); }
+}
+@media (prefers-contrast: more) {
+  :root { --border: #8a94a1; --border-strong: #5c6672; --muted: #474f59; }
+  :root[data-theme="dark"] { --border: #6b7682; --border-strong: #98a2ae; --muted: #c2c9d1; }
+  .total { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) and (max-width: 640px) {
+  .total { background: var(--surface); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -288,6 +323,7 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   <div class="tabs" role="tablist" aria-label="Calculator">
     <button type="button" class="tab" role="tab" id="tab-shifts" aria-controls="panel-shifts" aria-selected="true" tabindex="-1">Shifts</button>
     <button type="button" class="tab" role="tab" id="tab-week" aria-controls="panel-week" aria-selected="false" tabindex="-1">Weekly hours</button>
+    <span class="tab-pill no-anim" aria-hidden="true"></span>
   </div>
 
   <div role="tabpanel" id="panel-shifts" aria-labelledby="tab-shifts">
@@ -965,14 +1001,30 @@ var ShiftCalc = (function () {
       subtitle: 'Hours.minutes, e.g. 46.56 is 46 hours 56 minutes. Nothing is saved.' }
   ];
   var subtitleEl = document.getElementById('subtitle');
+  var pill = document.querySelector('.tab-pill');
+  var current = 0;
+  function placePill() {
+    var b = tabs[current].btn;
+    pill.style.width = b.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+  }
   function show(which) {
+    current = which;
     tabs.forEach(function (t, i) {
       var on = i === which;
       t.btn.setAttribute('aria-selected', on ? 'true' : 'false');
       t.panel.hidden = !on;
     });
     subtitleEl.textContent = tabs[which].subtitle;
+    placePill();
   }
+  placePill();
+  requestAnimationFrame(function () { pill.classList.remove('no-anim'); });
+  window.addEventListener('resize', function () {
+    pill.classList.add('no-anim'); placePill();
+    requestAnimationFrame(function () { pill.classList.remove('no-anim'); });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
   tabs.forEach(function (t, i) {
     t.btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
     t.btn.addEventListener('click', function () { show(i); window.scrollTo({ top: 0 }); });
@@ -994,9 +1046,13 @@ var ShiftCalc = (function () {
     themeBtn.title = lbl;
   }
   applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  var themeTimer;
   themeBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
   themeBtn.addEventListener('click', function () {
     var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.classList.add('theme-anim');
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(function () { root.classList.remove('theme-anim'); }, 320);
     applyTheme(next);
     try { localStorage.setItem('shift-hours-theme', next); } catch (e) {}
   });
