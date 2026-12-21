@@ -1,7 +1,7 @@
 /* Shift Hours service worker: lets the app open offline.
    The page itself is fetched fresh whenever there's a connection, so updates show up straight away;
    the saved copy is only used offline. Bump VERSION when the list of files changes. */
-var VERSION = 'shift-hours-v1';
+var VERSION = 'shift-hours-v2';
 var FILES = [
   './',
   './index.html',
