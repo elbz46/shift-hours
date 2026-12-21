@@ -6,8 +6,17 @@
 <title>Shift Hours Calculator</title>
 <meta name="description" content="Add up worked hours across any number of shifts. Nothing is pre-filled and nothing is saved.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f6f8" id="theme-color">
+<script>
+/* Pick the theme before the page draws, so there's no flash. Your choice is remembered; otherwise follow the system. */
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('shift-hours-theme'); } catch (e) {}
+  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.getElementById('theme-color').content = dark ? '#0f1214' : '#f5f6f8';
+})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Shift Hours">
@@ -17,6 +26,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b7a69'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='5'/%3E%3Cpath d='M32 21v11l8 5' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
+  color-scheme: light;
   --bg: #f5f6f8;
   --surface: #ffffff;
   --field: #f7f8fa;
@@ -34,24 +44,24 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
   --radius: 12px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1214;
-    --surface: #171b1f;
-    --field: #1d2227;
-    --text: #e7eaee;
-    --muted: #97a1ad;
-    --border: #2b3238;
-    --border-strong: #46505a;
-    --accent: #38c7ae;
-    --accent-ink: #06231e;
-    --accent-soft: rgba(56, 199, 174, .13);
-    --ring: rgba(56, 199, 174, .38);
-    --danger: #ff7a6e;
-    --danger-soft: rgba(255, 122, 110, .12);
-    --danger-border: rgba(255, 122, 110, .5);
-    --shadow: none;
-  }
+/* Dark colours. data-theme on <html> is set by the script in <head>: your choice if you made one, else the system setting */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1214;
+  --surface: #171b1f;
+  --field: #1d2227;
+  --text: #e7eaee;
+  --muted: #97a1ad;
+  --border: #2b3238;
+  --border-strong: #46505a;
+  --accent: #38c7ae;
+  --accent-ink: #06231e;
+  --accent-soft: rgba(56, 199, 174, .13);
+  --ring: rgba(56, 199, 174, .38);
+  --danger: #ff7a6e;
+  --danger-soft: rgba(255, 122, 110, .12);
+  --danger-border: rgba(255, 122, 110, .5);
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -71,7 +81,9 @@ body {
   padding: 28px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left));
 }
 header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-header.top .btn { flex: none; margin-top: -4px; }
+header.top .top-actions { flex: none; display: flex; gap: 6px; margin-top: -4px; }
+.btn.icon { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btn.icon svg { width: 20px; height: 20px; }
 header h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -.01em; margin: 0 0 2px; }
 header p { margin: 0; color: var(--muted); font-size: .95rem; }
 
@@ -162,6 +174,35 @@ input.in.invalid:focus { box-shadow: 0 0 0 3px var(--danger-soft), 0 0 0 1px var
 .row.trailing { border-style: dashed; }
 .row-msg { grid-column: 1 / -1; margin-top: 4px; font-size: .8rem; color: var(--danger); }
 
+/* Tabs */
+.tabs {
+  display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px;
+  background: var(--field); border: 1px solid var(--border); border-radius: 12px;
+}
+.tab {
+  appearance: none; font: inherit; font-size: .95rem; font-weight: 600;
+  height: 40px; padding: 0 16px; border: 0; border-radius: 9px; cursor: pointer;
+  background: transparent; color: var(--muted);
+  transition: background-color .12s, color .12s;
+  touch-action: manipulation;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+[role="tabpanel"][hidden] { display: none; }
+
+/* Weekly hours */
+.days { display: flex; flex-direction: column; gap: 6px; }
+.day {
+  display: grid; grid-template-columns: 8rem minmax(0, 14rem); column-gap: 12px; align-items: start;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 12px;
+  transition: border-color .15s;
+}
+.day:focus-within { border-color: var(--border-strong); }
+.day.has-error { border-color: var(--danger-border); }
+.day-name { height: 44px; display: flex; align-items: center; font-weight: 600; }
+
 /* Confirm dialog */
 dialog {
   border: 1px solid var(--border); border-radius: 16px; padding: 22px;
@@ -199,6 +240,9 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   }
   header h1 { font-size: 1.3rem; }
   header p { font-size: .88rem; }
+  .tabs { display: flex; margin: 0 0 14px; }
+  .tab { flex: 1; padding: 0 10px; }
+  .day { grid-template-columns: 6.5rem minmax(0, 1fr); padding: 8px 10px; }
 
   .total {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0;
@@ -240,11 +284,20 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   <header class="top">
     <div>
       <h1>Shift Hours Calculator</h1>
-      <p>24-hour times. Breaks in minutes. Nothing is saved.</p>
+      <p id="subtitle">24-hour times. Breaks in minutes. Nothing is saved.</p>
     </div>
-    <button type="button" class="btn quiet-danger" id="clear-all" tabindex="-1">Clear all</button>
+    <div class="top-actions">
+      <button type="button" class="btn icon" id="theme-toggle" tabindex="-1" aria-label="Switch to dark mode" title="Switch to dark mode"></button>
+      <button type="button" class="btn quiet-danger" id="clear-all" tabindex="-1">Clear all</button>
+    </div>
   </header>
 
+  <div class="tabs" role="tablist" aria-label="Calculator">
+    <button type="button" class="tab" role="tab" id="tab-shifts" aria-controls="panel-shifts" aria-selected="true" tabindex="-1">Shifts</button>
+    <button type="button" class="tab" role="tab" id="tab-week" aria-controls="panel-week" aria-selected="false" tabindex="-1">Weekly hours</button>
+  </div>
+
+  <div role="tabpanel" id="panel-shifts" aria-labelledby="tab-shifts">
   <section class="total" aria-label="Grand total">
     <div class="total-card">
       <div>
@@ -266,13 +319,31 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
     <div>Start</div><div>End</div><div>Break (min)</div><div class="r">Total</div><div></div>
   </div>
   <div class="rows" id="rows"></div>
+  </div>
+
+  <div role="tabpanel" id="panel-week" aria-labelledby="tab-week" hidden>
+    <section class="total" aria-label="Week total">
+      <div class="total-card">
+        <div>
+          <div class="total-label">Week total</div>
+          <div class="grand" id="week-grand">0:00</div>
+        </div>
+        <div class="count" id="week-count">0 days counted</div>
+      </div>
+    </section>
+    <p class="help">
+      Type hours as <kbd>7.5</kbd>, <kbd>7:30</kbd> or <kbd>7h30</kbd> ·
+      <kbd>Enter</kbd> next day · <kbd>Shift</kbd>+<kbd>Enter</kbd> back
+    </p>
+    <div class="days" id="days"></div>
+  </div>
 
   <div id="test-panel" hidden></div>
 </div>
 
 <dialog id="confirm" aria-labelledby="confirm-title">
   <h2 id="confirm-title">Clear all shifts?</h2>
-  <p>This empties every field and resets to 7 blank rows.</p>
+  <p id="confirm-text">This empties every shift.</p>
   <div class="actions">
     <button type="button" class="btn" id="confirm-cancel">Cancel</button>
     <button type="button" class="btn danger" id="confirm-ok">Clear all</button>
@@ -408,7 +479,46 @@ var ShiftCalc = (function () {
     return { minutes: minutes, count: count };
   }
 
-  return { parseTime: parseTime, parseBreak: parseBreak, calcShift: calcShift, sumShifts: sumShifts, formatMinutes: formatMinutes, formatClock: formatClock };
+  /**
+   * Parse hours worked in a day. Empty = not counted.
+   * "7" -> 420 · "7.5" / "7,5" -> 450 (decimal hours) · "7:30" -> 450 · "7h" · "7h30" · "7h 30m" · "45m" -> 45
+   * Decimals are rounded to the nearest minute. More than 24:00 is an error.
+   */
+  function parseHours(raw) {
+    var s = String(raw == null ? '' : raw).trim().toLowerCase();
+    if (!s) return { state: 'empty' };
+    var g, min;
+    if ((g = s.match(/^(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:h(?:rs?|ours?)?)?$/))) {
+      min = Math.round(parseFloat(g[1].replace(',', '.')) * 60);
+    } else if ((g = s.match(/^(\d+):(\d{2})$/))) {
+      if (+g[2] > 59) return err('Minutes 00–59');
+      min = +g[1] * 60 + +g[2];
+    } else if ((g = s.match(/^(\d+)\s*h(?:rs?|ours?)?\s*(\d{1,2})\s*m?(?:ins?)?$/))) {
+      if (+g[2] > 59) return err('Minutes 00–59');
+      min = +g[1] * 60 + +g[2];
+    } else if ((g = s.match(/^(\d+)\s*m(?:ins?|inutes?)?$/))) {
+      min = +g[1];
+    } else {
+      return err('e.g. 7.5 or 7:30');
+    }
+    if (min > DAY) return err('Max 24:00 a day');
+    return ok(min, formatMinutes(min));
+  }
+
+  /** Sum parseHours results. count = days with more than 0 hours. */
+  function sumHours(results) {
+    var minutes = 0, count = 0;
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].state === 'ok') { minutes += results[i].minutes; if (results[i].minutes > 0) count++; }
+    }
+    return { minutes: minutes, count: count };
+  }
+
+  /** 450 -> "7.5", 445 -> "7.42" (decimal hours, for payroll) */
+  function formatDecimal(min) { return String(Math.round(min / 60 * 100) / 100); }
+
+  return { parseTime: parseTime, parseBreak: parseBreak, calcShift: calcShift, sumShifts: sumShifts, formatMinutes: formatMinutes, formatClock: formatClock,
+           parseHours: parseHours, sumHours: sumHours, formatDecimal: formatDecimal };
 })();
 </script>
 
@@ -426,6 +536,7 @@ var ShiftCalc = (function () {
   var countEl = document.getElementById('count');
   var dialog = document.getElementById('confirm');
   var coarse = window.matchMedia('(pointer: coarse)');
+  var panelEl = document.getElementById('panel-shifts');
 
   var rows = [];
   var byEl = new WeakMap();
@@ -617,7 +728,7 @@ var ShiftCalc = (function () {
 
   /* Keyboard */
   document.addEventListener('keydown', function (e) {
-    if (dialog.open) return;
+    if (dialog.open || panelEl.hidden) return;
     var t = e.target;
     var mod = e.ctrlKey || e.metaKey;
 
@@ -650,8 +761,13 @@ var ShiftCalc = (function () {
 
   var lastFocus = null;
   document.getElementById('clear-all').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  var confirmTitle = document.getElementById('confirm-title');
+  var confirmText = document.getElementById('confirm-text');
   document.getElementById('clear-all').addEventListener('click', function () {
     lastFocus = document.activeElement;
+    var week = panelEl.hidden;
+    confirmTitle.textContent = week ? 'Clear the week?' : 'Clear all shifts?';
+    confirmText.textContent = week ? 'This empties every day on the Weekly hours tab.' : 'This empties every shift on the Shifts tab.';
     dialog.showModal();
     document.getElementById('confirm-cancel').focus();
   });
@@ -659,8 +775,13 @@ var ShiftCalc = (function () {
   document.getElementById('confirm-ok').addEventListener('click', function () {
     dialog.close();
     lastFocus = null;
-    resetAll();
     window.scrollTo({ top: 0 });
+    if (panelEl.hidden) {
+      window.__weekUI.resetAll();
+      if (!coarse.matches) window.__weekUI.days[0].input.focus();
+      return;
+    }
+    resetAll();
     if (!coarse.matches) rows[0].start.focus();
   });
   dialog.addEventListener('close', function () {
@@ -715,6 +836,139 @@ var ShiftCalc = (function () {
     link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
     head.appendChild(link);
   } catch (err) { /* icons are a nicety; the calculator works without them */ }
+})();
+</script>
+
+<!-- ===== Weekly hours tab + tab switching ===== -->
+<script>
+(function () {
+  'use strict';
+  var C = ShiftCalc;
+  var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var daysEl = document.getElementById('days');
+  var grandEl = document.getElementById('week-grand');
+  var countEl = document.getElementById('week-count');
+  var days = [];
+
+  DAYS.forEach(function (name) {
+    var el = document.createElement('div');
+    el.className = 'day';
+    el.innerHTML = '<div class="day-name"></div><div class="cell">' +
+      '<input class="in f-hours" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="10" placeholder="e.g. 7.5">' +
+      '<div class="msg" aria-live="polite"></div></div>';
+    el.querySelector('.day-name').textContent = name;
+    var d = { el: el, input: el.querySelector('input'), msg: el.querySelector('.msg'), touched: false, res: { state: 'empty' } };
+    d.input.setAttribute('aria-label', name + ' hours worked');
+    days.push(d);
+    daysEl.appendChild(el);
+  });
+
+  function render(d) {
+    var bad = d.touched && d.res.state === 'error';
+    d.input.classList.toggle('invalid', bad);
+    if (bad) d.input.setAttribute('aria-invalid', 'true'); else d.input.removeAttribute('aria-invalid');
+    d.msg.textContent = bad ? d.res.msg : '';
+    d.el.classList.toggle('has-error', bad);
+  }
+  function updateTotal() {
+    var sum = C.sumHours(days.map(function (d) { return d.res; }));
+    grandEl.textContent = C.formatMinutes(sum.minutes);
+    countEl.textContent = sum.count + (sum.count === 1 ? ' day' : ' days') + ' · ' + C.formatDecimal(sum.minutes) + ' hours';
+  }
+  function dayOf(node) {
+    for (var i = 0; i < days.length; i++) if (days[i].input === node) return days[i];
+    return null;
+  }
+  function resetAll() {
+    days.forEach(function (d) { d.input.value = ''; d.touched = false; d.res = { state: 'empty' }; render(d); });
+    updateTotal();
+  }
+
+  daysEl.addEventListener('input', function (e) {
+    var d = dayOf(e.target);
+    if (!d) return;
+    d.res = C.parseHours(d.input.value);
+    render(d);
+    updateTotal();
+  });
+  /* On leaving a day, show what it was read as (7.5 -> 7:30) and start showing errors */
+  daysEl.addEventListener('focusout', function (e) {
+    var d = dayOf(e.target);
+    if (!d) return;
+    d.touched = true;
+    d.res = C.parseHours(d.input.value);
+    if (d.res.state === 'ok' && d.input.value !== d.res.text) d.input.value = d.res.text;
+    render(d);
+    updateTotal();
+  });
+  daysEl.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!dayOf(t)) return;
+    t.select();
+    requestAnimationFrame(function () { if (document.activeElement === t) t.select(); });
+  });
+  daysEl.addEventListener('keydown', function (e) {
+    var d = dayOf(e.target);
+    if (!d || e.isComposing || e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    var i = days.indexOf(d) + (e.shiftKey ? -1 : 1);
+    if (days[i]) days[i].input.focus(); else d.input.blur();
+  });
+
+  /* Tabs */
+  var tabs = [
+    { btn: document.getElementById('tab-shifts'), panel: document.getElementById('panel-shifts'),
+      subtitle: '24-hour times. Breaks in minutes. Nothing is saved.' },
+    { btn: document.getElementById('tab-week'), panel: document.getElementById('panel-week'),
+      subtitle: 'Hours worked each day, e.g. 7.5 or 7:30. Nothing is saved.' }
+  ];
+  var subtitleEl = document.getElementById('subtitle');
+  function show(which) {
+    tabs.forEach(function (t, i) {
+      var on = i === which;
+      t.btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.panel.hidden = !on;
+    });
+    subtitleEl.textContent = tabs[which].subtitle;
+  }
+  tabs.forEach(function (t, i) {
+    t.btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    t.btn.addEventListener('click', function () { show(i); window.scrollTo({ top: 0 }); });
+  });
+
+  /* Light / dark button */
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('theme-toggle');
+  var themeMeta = document.getElementById('theme-color');
+  var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  function applyTheme(theme) {
+    var dark = theme === 'dark';
+    root.setAttribute('data-theme', theme);
+    themeMeta.content = dark ? '#0f1214' : '#f5f6f8';
+    themeBtn.innerHTML = dark ? SUN : MOON;
+    var lbl = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    themeBtn.setAttribute('aria-label', lbl);
+    themeBtn.title = lbl;
+  }
+  applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  themeBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  themeBtn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem('shift-hours-theme', next); } catch (e) {}
+  });
+  /* Until you pick one, follow the system if it changes */
+  var sysDark = window.matchMedia('(prefers-color-scheme: dark)');
+  var onSys = function () {
+    var saved = null;
+    try { saved = localStorage.getItem('shift-hours-theme'); } catch (e) {}
+    if (!saved) applyTheme(sysDark.matches ? 'dark' : 'light');
+  };
+  if (sysDark.addEventListener) sysDark.addEventListener('change', onSys); else if (sysDark.addListener) sysDark.addListener(onSys);
+
+  updateTotal();
+  window.__weekUI ={ days: days, resetAll: resetAll, show: show, grandEl: grandEl, countEl: countEl };
 })();
 </script>
 
@@ -816,6 +1070,32 @@ var ShiftCalc = (function () {
     type(lastRow.start, '9'); type(lastRow.end, '17');
     var ms2 = Math.round(performance.now() - t1);
     check('250+ rows: last row still works (' + ms2 + ' ms)', ui.grandEl.textContent, '8:00');
+
+    /* Weekly hours */
+    [['7', '7:00'], ['7.5', '7:30'], ['7,5', '7:30'], ['7:30', '7:30'], ['7h', '7:00'], ['7h30', '7:30'], ['7h 30m', '7:30'], ['45m', '0:45'], ['.25', '0:15'], ['8.25', '8:15'], ['24', '24:00'], ['0', '0:00']]
+      .forEach(function (p) { check('hours "' + p[0] + '" → ' + p[1], C.parseHours(p[0]).text, p[1]); });
+    check('hours "25" invalid', C.parseHours('25').state, 'error');
+    check('hours "7:75" invalid', C.parseHours('7:75').state, 'error');
+    check('hours "abc" invalid', C.parseHours('abc').state, 'error');
+    check('decimal 37:30 → 37.5', C.formatDecimal(2250), '37.5');
+    var wk = window.__weekUI;
+    var shiftsBefore = ui.grandEl.textContent;
+    wk.show(1);
+    check('Weekly tab shows its panel', document.getElementById('panel-week').hidden, false);
+    check('Weekly tab hides the shifts panel', document.getElementById('panel-shifts').hidden, true);
+    wk.resetAll();
+    check('week has 7 days', wk.days.length, 7);
+    ['7.5', '7:30', '8', '', '6h15', '0', ''].forEach(function (v, i) { type(wk.days[i].input, v); });
+    check('week total 29:15', wk.grandEl.textContent, '29:15');
+    check('week count "4 days · 29.25 hours"', wk.countEl.textContent, '4 days · 29.25 hours');
+    check('"7.5" shown back as 7:30', wk.days[0].input.value, '7:30');
+    type(wk.days[3].input, '30');
+    check('bad day flagged', wk.days[3].input.classList.contains('invalid'), true);
+    check('bad day not added to total', wk.grandEl.textContent, '29:15');
+    check('shifts total untouched by the week', ui.grandEl.textContent, shiftsBefore);
+    wk.resetAll();
+    check('week clears to 0:00', wk.grandEl.textContent, '0:00');
+    wk.show(0);
 
     ui.resetAll();
     window.scrollTo(0, 0);
