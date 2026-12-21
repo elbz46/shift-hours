@@ -321,7 +321,7 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
           <div class="total-label">Week total</div>
           <div class="grand" id="week-grand">0:00</div>
         </div>
-        <div class="count" id="week-count">0 days counted</div>
+        <div class="count" id="week-count">0 entries · 0 hours</div>
       </div>
     </section>
     <p class="help">
@@ -496,11 +496,10 @@ var ShiftCalc = (function () {
     } else {
       return err('e.g. 7.5 or 7:30');
     }
-    if (min > DAY) return err('Max 24:00 a day');
     return ok(min, formatMinutes(min));
   }
 
-  /** Sum parseHours results. count = days with more than 0 hours. */
+  /** Sum parseHours results. count = entries with more than 0 hours. */
   function sumHours(results) {
     var minutes = 0, count = 0;
     for (var i = 0; i < results.length; i++) {
@@ -902,7 +901,7 @@ var ShiftCalc = (function () {
   function updateTotal() {
     var sum = C.sumHours(days.map(function (d) { return d.res; }));
     grandEl.textContent = C.formatMinutes(sum.minutes);
-    countEl.textContent = sum.count + (sum.count === 1 ? ' day' : ' days') + ' · ' + C.formatDecimal(sum.minutes) + ' hours';
+    countEl.textContent = sum.count + (sum.count === 1 ? ' entry' : ' entries') + ' · ' + C.formatDecimal(sum.minutes) + ' hours';
   }
   function dayOf(node) {
     for (var i = 0; i < days.length; i++) if (days[i].input === node) return days[i];
@@ -1114,7 +1113,8 @@ var ShiftCalc = (function () {
     /* Weekly hours */
     [['7', '7:00'], ['7.5', '7:30'], ['7,5', '7:30'], ['7:30', '7:30'], ['7h', '7:00'], ['7h30', '7:30'], ['7h 30m', '7:30'], ['45m', '0:45'], ['.25', '0:15'], ['8.25', '8:15'], ['24', '24:00'], ['0', '0:00']]
       .forEach(function (p) { check('hours "' + p[0] + '" → ' + p[1], C.parseHours(p[0]).text, p[1]); });
-    check('hours "25" invalid', C.parseHours('25').state, 'error');
+    check('hours "46.56" → 46:34 (no daily cap)', C.parseHours('46.56').text, '46:34');
+    check('hours "37:30" → 37:30', C.parseHours('37:30').text, '37:30');
     check('hours "7:75" invalid', C.parseHours('7:75').state, 'error');
     check('hours "abc" invalid', C.parseHours('abc').state, 'error');
     check('decimal 37:30 → 37.5', C.formatDecimal(2250), '37.5');
@@ -1129,9 +1129,9 @@ var ShiftCalc = (function () {
     check('a new blank row follows the last filled one', wk.days.length, 6);
     check('last row is the blank trailing one', wk.days[5].el.classList.contains('trailing'), true);
     check('week total 29:15', wk.grandEl.textContent, '29:15');
-    check('week count "4 days · 29.25 hours"', wk.countEl.textContent, '4 days · 29.25 hours');
+    check('week count "4 entries · 29.25 hours"', wk.countEl.textContent, '4 entries · 29.25 hours');
     check('"7.5" shown back as 7:30', wk.days[0].input.value, '7:30');
-    type(wk.days[5].input, '30');
+    type(wk.days[5].input, 'abc');
     check('bad row flagged', wk.days[5].input.classList.contains('invalid'), true);
     check('bad day not added to total', wk.grandEl.textContent, '29:15');
     check('shifts total untouched by the week', ui.grandEl.textContent, shiftsBefore);
