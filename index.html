@@ -319,13 +319,13 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
       <div class="total-card">
         <div>
           <div class="total-label">Week total</div>
-          <div class="grand" id="week-grand">0:00</div>
+          <div class="grand" id="week-grand">0.00</div>
         </div>
-        <div class="count" id="week-count">0 entries · 0 hours</div>
+        <div class="count" id="week-count">0 entries · 0 in decimal</div>
       </div>
     </section>
     <p class="help">
-      Type hours as <kbd>7.5</kbd>, <kbd>7:30</kbd> or <kbd>7h30</kbd> ·
+      Type hours.minutes, e.g. <kbd>7.30</kbd> or <kbd>46.56</kbd> ·
       <kbd>Enter</kbd> next row · <kbd>Shift</kbd>+<kbd>Enter</kbd> back ·
       <kbd>Ctrl/⌘</kbd>+<kbd>Backspace</kbd> remove row
     </p>
@@ -476,28 +476,31 @@ var ShiftCalc = (function () {
 
   /**
    * Parse hours worked in a day. Empty = not counted.
-   * "7" -> 420 · "7.5" / "7,5" -> 450 (decimal hours) · "7:30" -> 450 · "7h" · "7h30" · "7h 30m" · "45m" -> 45
-   * Decimals are rounded to the nearest minute. More than 24:00 is an error.
+   * Hours.minutes, not decimal: "46.56" -> 46h 56m, "7.30" -> 7h 30m, "7.5" -> 7h 05m.
+   * Also "7" -> 7h · "7:30" · "7h" · "7h30" · "7h 30m" · "45m". No upper limit (weekly totals).
    */
   function parseHours(raw) {
     var s = String(raw == null ? '' : raw).trim().toLowerCase();
     if (!s) return { state: 'empty' };
     var g, min;
-    if ((g = s.match(/^(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:h(?:rs?|ours?)?)?$/))) {
-      min = Math.round(parseFloat(g[1].replace(',', '.')) * 60);
-    } else if ((g = s.match(/^(\d+):(\d{2})$/))) {
+    if ((g = s.match(/^(\d+)\s*(?:h(?:rs?|ours?)?)?$/))) {
+      min = +g[1] * 60;
+    } else if ((g = s.match(/^(\d*)[.,:](\d{1,2})$/))) {
       if (+g[2] > 59) return err('Minutes 00–59');
-      min = +g[1] * 60 + +g[2];
+      min = +(g[1] || 0) * 60 + +g[2];
     } else if ((g = s.match(/^(\d+)\s*h(?:rs?|ours?)?\s*(\d{1,2})\s*m?(?:ins?)?$/))) {
       if (+g[2] > 59) return err('Minutes 00–59');
       min = +g[1] * 60 + +g[2];
     } else if ((g = s.match(/^(\d+)\s*m(?:ins?|inutes?)?$/))) {
       min = +g[1];
     } else {
-      return err('e.g. 7.5 or 7:30');
+      return err('e.g. 7.30 or 46.56');
     }
-    return ok(min, formatMinutes(min));
+    return ok(min, formatHM(min));
   }
+
+  /** 2816 -> "46.56", 425 -> "7.05" (hours.minutes) */
+  function formatHM(min) { return Math.floor(min / 60) + '.' + pad(min % 60); }
 
   /** Sum parseHours results. count = entries with more than 0 hours. */
   function sumHours(results) {
@@ -512,7 +515,7 @@ var ShiftCalc = (function () {
   function formatDecimal(min) { return String(Math.round(min / 60 * 100) / 100); }
 
   return { parseTime: parseTime, parseBreak: parseBreak, calcShift: calcShift, sumShifts: sumShifts, formatMinutes: formatMinutes, formatClock: formatClock,
-           parseHours: parseHours, sumHours: sumHours, formatDecimal: formatDecimal };
+           parseHours: parseHours, sumHours: sumHours, formatDecimal: formatDecimal, formatHM: formatHM };
 })();
 </script>
 
@@ -848,7 +851,7 @@ var ShiftCalc = (function () {
     var el = document.createElement('div');
     el.className = 'row wk';
     el.innerHTML = '<div class="cell">' +
-      '<input class="in f-hours" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="10" placeholder="e.g. 7.5">' +
+      '<input class="in f-hours" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="10" placeholder="e.g. 46.56">' +
       '<div class="msg" aria-live="polite"></div></div><div></div>' +
       '<button type="button" class="rm" tabindex="-1">×</button>';
     return { el: el, input: el.querySelector('input'), msg: el.querySelector('.msg'), rm: el.querySelector('.rm'), touched: false, res: { state: 'empty' } };
@@ -900,8 +903,8 @@ var ShiftCalc = (function () {
   }
   function updateTotal() {
     var sum = C.sumHours(days.map(function (d) { return d.res; }));
-    grandEl.textContent = C.formatMinutes(sum.minutes);
-    countEl.textContent = sum.count + (sum.count === 1 ? ' entry' : ' entries') + ' · ' + C.formatDecimal(sum.minutes) + ' hours';
+    grandEl.textContent = C.formatHM(sum.minutes);
+    countEl.textContent = sum.count + (sum.count === 1 ? ' entry' : ' entries') + ' · ' + C.formatDecimal(sum.minutes) + ' in decimal';
   }
   function dayOf(node) {
     for (var i = 0; i < days.length; i++) if (days[i].input === node) return days[i];
@@ -922,7 +925,7 @@ var ShiftCalc = (function () {
     ensureTrailing();
     updateTotal();
   });
-  /* On leaving a row, show what it was read as (7.5 -> 7:30) and start showing errors */
+  /* On leaving a row, show what it was read as (7.5 -> 7.05) and start showing errors */
   daysEl.addEventListener('focusout', function (e) {
     var d = dayOf(e.target);
     if (!d) return;
@@ -959,7 +962,7 @@ var ShiftCalc = (function () {
     { btn: document.getElementById('tab-shifts'), panel: document.getElementById('panel-shifts'),
       subtitle: '24-hour times. Breaks in minutes. Nothing is saved.' },
     { btn: document.getElementById('tab-week'), panel: document.getElementById('panel-week'),
-      subtitle: 'Hours worked, e.g. 7.5 or 7:30. Nothing is saved.' }
+      subtitle: 'Hours.minutes, e.g. 46.56 is 46 hours 56 minutes. Nothing is saved.' }
   ];
   var subtitleEl = document.getElementById('subtitle');
   function show(which) {
@@ -1111,10 +1114,10 @@ var ShiftCalc = (function () {
     check('250+ rows: last row still works (' + ms2 + ' ms)', ui.grandEl.textContent, '8:00');
 
     /* Weekly hours */
-    [['7', '7:00'], ['7.5', '7:30'], ['7,5', '7:30'], ['7:30', '7:30'], ['7h', '7:00'], ['7h30', '7:30'], ['7h 30m', '7:30'], ['45m', '0:45'], ['.25', '0:15'], ['8.25', '8:15'], ['24', '24:00'], ['0', '0:00']]
+    [['7', '7.00'], ['46.56', '46.56'], ['7.30', '7.30'], ['7.5', '7.05'], ['7,30', '7.30'], ['7:30', '7.30'], ['37:30', '37.30'], ['7h', '7.00'], ['7h30', '7.30'], ['7h 30m', '7.30'], ['45m', '0.45'], ['.45', '0.45'], ['100.05', '100.05'], ['0', '0.00']]
       .forEach(function (p) { check('hours "' + p[0] + '" → ' + p[1], C.parseHours(p[0]).text, p[1]); });
-    check('hours "46.56" → 46:34 (no daily cap)', C.parseHours('46.56').text, '46:34');
-    check('hours "37:30" → 37:30', C.parseHours('37:30').text, '37:30');
+    check('"46.56" is 46h 56m', C.parseHours('46.56').minutes, 46 * 60 + 56);
+    check('hours "7.75" invalid', C.parseHours('7.75').state, 'error');
     check('hours "7:75" invalid', C.parseHours('7:75').state, 'error');
     check('hours "abc" invalid', C.parseHours('abc').state, 'error');
     check('decimal 37:30 → 37.5', C.formatDecimal(2250), '37.5');
@@ -1125,18 +1128,19 @@ var ShiftCalc = (function () {
     check('Weekly tab hides the shifts panel', document.getElementById('panel-shifts').hidden, true);
     wk.resetAll();
     check('week starts with one blank row', wk.days.length, 1);
-    ['7.5', '7:30', '8', '6h15', '0'].forEach(function (v, i) { type(wk.days[i].input, v); });
+    ['7.30', '7:30', '8', '6h15', '0'].forEach(function (v, i) { type(wk.days[i].input, v); });
     check('a new blank row follows the last filled one', wk.days.length, 6);
     check('last row is the blank trailing one', wk.days[5].el.classList.contains('trailing'), true);
-    check('week total 29:15', wk.grandEl.textContent, '29:15');
-    check('week count "4 entries · 29.25 hours"', wk.countEl.textContent, '4 entries · 29.25 hours');
-    check('"7.5" shown back as 7:30', wk.days[0].input.value, '7:30');
+    check('week total 29.15', wk.grandEl.textContent, '29.15');
+    check('week count "4 entries · 29.25 in decimal"', wk.countEl.textContent, '4 entries · 29.25 in decimal');
+    check('"7.30" stays 7.30', wk.days[0].input.value, '7.30');
+    check('"7:30" shown back as 7.30', wk.days[1].input.value, '7.30');
     type(wk.days[5].input, 'abc');
     check('bad row flagged', wk.days[5].input.classList.contains('invalid'), true);
-    check('bad day not added to total', wk.grandEl.textContent, '29:15');
+    check('bad row not added to total', wk.grandEl.textContent, '29.15');
     check('shifts total untouched by the week', ui.grandEl.textContent, shiftsBefore);
     wk.resetAll();
-    check('week clears to 0:00', wk.grandEl.textContent, '0:00');
+    check('week clears to 0.00', wk.grandEl.textContent, '0.00');
     check('week clears to one row', wk.days.length, 1);
     wk.show(0);
 
