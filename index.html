@@ -23,6 +23,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="Shift Hours">
 <meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b7a69'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='white' stroke-width='5'/%3E%3Cpath d='M32 21v11l8 5' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /* Apple-style tokens, from the apple-web-design skill (assets/apple-style.css, references/tokens.md).
@@ -844,48 +846,12 @@ var ShiftCalc = (function () {
   /* Expose a tiny hook for the in-page test block */
   window.__shiftUI = { rows: rows, addRows: addRows, resetAll: resetAll, updateTotal: updateTotal, grandEl: grandEl, countEl: countEl };
 
-  /* ===== Home-screen app: icon + manifest, generated in-page so this stays one file ===== */
-  try {
-    var drawIcon = function (size) {
-      var c = document.createElement('canvas');
-      c.width = c.height = size;
-      var x = c.getContext('2d');
-      x.scale(size / 64, size / 64);
-      x.fillStyle = '#0b7a69';
-      x.fillRect(0, 0, 64, 64);
-      x.strokeStyle = '#ffffff';
-      x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round';
-      x.beginPath(); x.arc(32, 32, 18, 0, Math.PI * 2); x.stroke();
-      x.beginPath(); x.moveTo(32, 21); x.lineTo(32, 32); x.lineTo(40, 37); x.stroke();
-      return c.toDataURL('image/png');
-    };
-    var head = document.head;
-    var apple = document.createElement('link');
-    apple.rel = 'apple-touch-icon';
-    apple.href = drawIcon(180);
-    head.appendChild(apple);
-
-    var here = location.href.split('#')[0].split('?')[0];
-    var scope = here.slice(0, here.lastIndexOf('/') + 1);
-    var manifest = {
-      name: 'Shift Hours Calculator',
-      short_name: 'Shift Hours',
-      start_url: here,
-      scope: scope,
-      display: 'standalone',
-      orientation: 'any',
-      background_color: '#f2f2f7',
-      theme_color: '#0b7a69',
-      icons: [
-        { src: drawIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-        { src: drawIcon(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-      ]
-    };
-    var link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
-    head.appendChild(link);
-  } catch (err) { /* icons are a nicety; the calculator works without them */ }
+  /* ===== Installable app: works offline once opened (see sw.js) ===== */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () { /* the calculator works without it */ });
+    });
+  }
 })();
 </script>
 
